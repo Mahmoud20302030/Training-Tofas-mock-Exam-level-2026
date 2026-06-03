@@ -1,0 +1,774 @@
+﻿<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TOFAS Mock Exam Pro - JavaScript Level 2</title>
+    <style>
+        /* =========================================================
+           GLOBAL & TOFAS UI STYLES
+           ========================================================= */
+        :root {
+            --tof-blue: #1b49c6;
+            --tof-light-blue: #e8effd;
+            --tof-green: #28a745;
+            --tof-red: #dc3545;
+            --tof-border: #e0e0e0;
+            --tof-text: #333333;
+            /* Sovereign Footer Colors */
+            --primary-cyan: #00E5FF;
+            --primary-glow: rgba(0, 229, 255, 0.4);
+        }
+
+        body {
+            margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #ffffff; color: var(--tof-text);
+            display: flex; flex-direction: column; min-height: 100vh; transition: all 0.3s ease;
+        }
+
+        /* Header */
+        header {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 10px 30px; border-bottom: 1px solid var(--tof-border); background: #fff; box-shadow: 0 2px 5px rgba(0,0,0,0.02);
+        }
+        .logo-area { display: flex; align-items: center; gap: 15px; }
+        .logo-area h1 { margin: 0; color: #1a1a5a; font-size: 26px; font-weight: 900; letter-spacing: 1px;}
+        .logo-area span { font-size: 13px; color: #666; font-weight: bold; background: #eee; padding: 3px 8px; border-radius: 4px;}
+        
+        .header-controls { display: flex; align-items: center; gap: 15px; }
+        .lang-btn {
+            background: var(--tof-blue); color: white; border: none; padding: 8px 18px; 
+            border-radius: 6px; font-weight: bold; cursor: pointer; transition: 0.3s; font-size: 14px;
+        }
+        .lang-btn:hover { background: #153b9e; transform: translateY(-1px); box-shadow: 0 4px 8px rgba(27,73,198,0.2); }
+
+        /* Breadcrumb & Title */
+        .breadcrumb { padding: 15px 30px; background-color: #fff; font-size: 13px; color: #1b49c6; font-weight: bold; }
+        .course-title { padding: 0 30px 15px; background-color: #fff; }
+        .course-title h2 { margin: 0 0 5px 0; font-size: 20px; }
+        .course-title p { margin: 0; font-size: 13px; color: #666; }
+
+        /* Main Layout */
+        main { display: flex; flex: 1; padding: 20px 30px; gap: 20px; background-color: #fbfbfb; position: relative; }
+
+        /* Left Panel */
+        .left-panel { flex: 1; display: flex; flex-direction: column; gap: 15px; max-width: 45%; }
+        .question-header {
+            background-color: var(--tof-blue); color: white; padding: 15px;
+            border-radius: 8px 8px 0 0; font-weight: bold; font-size: 15px; display: flex; justify-content: space-between;
+        }
+        .target-output {
+            background-color: #f9f9f9; border: 1px solid var(--tof-border); padding: 40px 20px;
+            border-radius: 0 0 8px 8px; font-family: 'Courier New', Courier, monospace;
+            font-size: 16px; flex: 1; display: flex; align-items: center; justify-content: center;
+        }
+        .output-box { background: white; padding: 20px; border: 1px solid #ddd; width: 85%; min-height: 100px; white-space: pre-wrap; line-height: 1.6; }
+
+        /* Explanation Box */
+        .explanation-box {
+            background: #e8effd; border-left: 4px solid var(--tof-blue); padding: 15px;
+            border-radius: 4px; margin-top: 10px; display: none; animation: slideIn 0.4s ease;
+        }
+        .explanation-box h4 { margin: 0 0 8px 0; color: var(--tof-blue); font-size: 15px; }
+        .explanation-box p { margin: 0; font-size: 14px; line-height: 1.6; color: #333; font-weight: 500; }
+        html[dir="rtl"] .explanation-box { border-left: none; border-right: 4px solid var(--tof-blue); }
+
+        /* Right Panel */
+        .right-panel { flex: 1.2; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 15px; }
+        .option-card {
+            background: white; border: 2px solid var(--tof-border); border-radius: 8px;
+            padding: 20px; position: relative; cursor: pointer; transition: all 0.2s ease; display: flex; flex-direction: column;
+        }
+        .option-card:hover:not(.disabled) { border-color: #b0c4de; box-shadow: 0 4px 12px rgba(0,0,0,0.08); transform: translateY(-3px); }
+        .option-card.disabled { cursor: not-allowed; opacity: 0.8; }
+        
+        /* Validation Colors & Animations */
+        .option-card.correct { border-color: var(--tof-green) !important; background-color: #f4fbf5 !important; box-shadow: 0 0 0 2px var(--tof-green) !important; animation: pulse 0.5s; opacity: 1; z-index: 2;}
+        .option-card.incorrect { border-color: var(--tof-red) !important; background-color: #fff5f5 !important; opacity: 0.6; }
+        
+        .option-badge {
+            position: absolute; top: 15px; left: 15px; width: 26px; height: 26px;
+            background: #eee; border-radius: 50%; display: flex; align-items: center;
+            justify-content: center; font-size: 13px; font-weight: bold; color: #555; transition: 0.3s;
+        }
+        html[dir="rtl"] .option-badge { left: auto; right: 15px; }
+        
+        .option-card.correct .option-badge { background: var(--tof-green); color: white; content: '✓'; transform: scale(1.1); }
+        .option-card.incorrect .option-badge { background: var(--tof-red); color: white; content: '✗'; }
+
+        .code-snippet { margin-top: 30px; font-family: 'Courier New', Courier, monospace; font-size: 13px; line-height: 1.5; color: #222; white-space: pre-wrap; direction: ltr; text-align: left; overflow-x: auto;}
+
+        /* Bottom Controls */
+        .bottom-bar {
+            padding: 20px 30px; background: #fff; border-top: 1px solid var(--tof-border);
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .btn { padding: 12px 28px; border-radius: 6px; font-weight: bold; cursor: pointer; border: none; transition: 0.3s; font-size: 15px;}
+        .btn:hover { opacity: 0.9; transform: scale(1.02); }
+        .btn-prev { background: white; border: 1px solid #ccc; color: #333; }
+        .btn-next { background: #8e9cf3; color: white; pointer-events: none; }
+        .btn-next.active { background: var(--tof-blue); pointer-events: auto; box-shadow: 0 4px 10px rgba(27,73,198,0.3); }
+        .btn-view-results { background: var(--tof-green); color: white; display: none; box-shadow: 0 4px 10px rgba(40,167,69,0.3); }
+
+        .progress-container { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; max-width: 50%; }
+        .dot { width: 18px; height: 6px; background: #e0e0e0; border-radius: 3px; transition: 0.3s; }
+        .dot.active { background: var(--tof-blue); transform: scaleY(1.6); }
+        .dot.answered-correct { background: var(--tof-green); }
+        .dot.answered-wrong { background: var(--tof-red); }
+
+        /* Results Screen */
+        #results-screen { display: none; padding: 60px 20px; text-align: center; background: #fff; flex: 1; flex-direction: column; align-items: center; }
+        .score-circle { width: 180px; height: 180px; border-radius: 50%; border: 12px solid var(--tof-blue); display: flex; align-items: center; justify-content: center; font-size: 50px; font-weight: 900; margin: 0 auto 20px; color: var(--tof-blue); box-shadow: inset 0 0 20px rgba(0,0,0,0.05), 0 0 20px rgba(0,0,0,0.05); }
+
+        /* Animations */
+        @keyframes slideIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.02); } 100% { transform: scale(1); } }
+
+        /* =========================================================
+           MOBILE RESPONSIVENESS (The "What I don't see" touch)
+           ========================================================= */
+        @media (max-width: 900px) {
+            main { flex-direction: column; padding: 15px; }
+            .left-panel { max-width: 100%; }
+            .right-panel { grid-template-columns: 1fr; grid-template-rows: auto; }
+            header { flex-direction: column; gap: 10px; padding: 15px; }
+            .bottom-bar { flex-direction: column; gap: 20px; padding: 15px; }
+            .progress-container { max-width: 100%; order: -1; }
+            .btn { width: 100%; }
+            .circle-container { transform: scale(0.7); } /* Adjust footer for mobile */
+            .footer-wrapper { padding: 40px 10px; height: 350px; }
+        }
+
+        /* =========================================================
+           FOOTER PROFESSIONALLY CENTERED - SOVEREIGN EAGLE
+           ========================================================= */
+        .footer-wrapper {
+            padding: 80px 20px; background: rgba(2, 5, 10, 0.98); border-top: 3px solid var(--primary-cyan); 
+            display: flex; justify-content: center; align-items: center; margin-top: auto;
+            position: relative; overflow: hidden; height: 500px; flex-shrink: 0; box-shadow: 0 -15px 50px rgba(0,0,0,0.8);
+        }
+        .circle-container { position: relative; width: 480px; height: 480px; display: flex; justify-content: center; align-items: center; }
+        .rotating-svg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; animation: rotateText 22s linear infinite; z-index: 2; }
+        @keyframes rotateText { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        .text-path-style { font-size: 20px; fill: #ffffff; font-family: 'Arial Black', Impact, sans-serif; letter-spacing: 6px; filter: drop-shadow(2px 2px 3px rgba(0,0,0,0.9)); }
+        .name-highlight { font-size: 28px; font-weight: 900; fill: var(--primary-cyan); letter-spacing: 4px; text-transform: uppercase; }
+        .center-prayer {
+            position: relative; width: 340px; text-align: center; font-size: 2.2rem; font-weight: 900; 
+            color: var(--primary-cyan); line-height: 1.8; z-index: 10; display: flex; flex-direction: column;
+            justify-content: center; align-items: center; direction: rtl;
+            text-shadow: 0 1px 0 #00b8cc, 0 2px 0 #0099ab, 0 3px 0 #007a8a, 0 4px 0 #005c68, 0 5px 0 #003d45, 0 10px 20px rgba(0,0,0,0.9), 0 0 40px var(--primary-glow);
+        }
+        .center-prayer::before { content: "🦅"; font-size: 2.2rem; margin-bottom: 15px; opacity: 0.95; filter: drop-shadow(0 0 10px var(--primary-glow)); }
+        .center-prayer::after { content: "🦅"; font-size: 2.2rem; margin-top: 15px; opacity: 0.95; filter: drop-shadow(0 0 10px var(--primary-glow)); transform: scaleX(-1); }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="logo-area">
+            <h1>TOFAS</h1>
+            <span id="ui-mock-badge">Mock Exam</span>
+        </div>
+        <div class="header-controls">
+            <span id="ui-profile" style="font-size: 14px; color: #666; font-weight: bold;">Profile</span>
+            <button class="lang-btn" onclick="toggleLanguage()" id="btn-lang">عربي 🌐</button>
+        </div>
+    </header>
+    
+    <div class="breadcrumb" id="ui-breadcrumb">
+        ← Back to Course (English • JavaScript • Level 2 • Pre-Exam Preparation 1)
+    </div>
+
+    <div id="exam-mode">
+        <div class="course-title">
+            <h2 id="ui-practice-title">Practice Mode</h2>
+            <p id="ui-practice-desc">Select the most appropriate answer for each question.</p>
+        </div>
+
+        <main>
+            <div class="left-panel">
+                <div class="question-header">
+                    <span id="ui-question-instruction">Select the program that outputs the following.</span>
+                    <span style="cursor:pointer">⤢</span>
+                </div>
+                <div class="target-output">
+                    <div class="output-box" id="target-output-text"></div>
+                </div>
+                <div class="explanation-box" id="explanation-box">
+                    <h4 id="ui-trick-title">💡 Explanation / Trick</h4>
+                    <p id="trick-text"></p>
+                </div>
+            </div>
+
+            <div class="right-panel" id="options-container">
+                </div>
+        </main>
+
+        <div class="bottom-bar">
+            <button class="btn btn-prev" id="btn-prev" onclick="changeQuestion(-1)">❮ Previous</button>
+            <div class="progress-container" id="progress-bar"></div>
+            <button class="btn btn-next" id="btn-next" onclick="changeQuestion(1)">Next ❯</button>
+            <button class="btn btn-view-results" id="btn-finish" onclick="finishExam()">View Results</button>
+        </div>
+    </div>
+
+    <div id="results-screen">
+        <h1 id="ui-result-title" style="color: var(--tof-blue); font-size: 38px; margin-bottom: 10px;">Exam Completed!</h1>
+        <p id="ui-result-desc" style="color: #666; font-size: 18px; margin-bottom: 30px;">Here is your performance summary.</p>
+        
+        <div class="score-circle">
+            <span id="final-score">0%</span>
+        </div>
+        <h2 id="motivational-msg" style="color: #333; margin-top: 20px;"></h2>
+        <button class="btn btn-next active" id="ui-btn-retake" style="margin-top: 30px; font-size: 18px; padding: 15px 40px;" onclick="location.reload()">Retake Mock Exam</button>
+    </div>
+
+    <div class="footer-wrapper">
+        <div class="circle-container">
+            <svg viewBox="0 0 500 500" class="rotating-svg">
+                <defs><path id="textCirclePath" d="M 250, 440 A 190,190 0 1,1 250,60 A 190,190 0 1,1 250,440" /></defs>
+                <circle cx="250" cy="250" r="215" fill="none" stroke="rgba(0, 229, 255, 0.4)" stroke-width="4" />
+                <circle cx="250" cy="250" r="165" fill="none" stroke="rgba(0, 229, 255, 0.4)" stroke-width="4" />
+                <text><textPath href="#textCirclePath" startOffset="50%" text-anchor="middle" class="text-path-style">
+                    ALL RIGHTS RESERVED ®© DESIGNED & DEVELOPED BY <tspan class="name-highlight">MAHMOUD MOHAMED</tspan>
+                </textPath></text>
+            </svg>
+            <div class="center-prayer">
+                <span>ولا تنسونا من خالص دعائكم بظهر الغيب</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // =========================================================
+        // DATA & TRANSLATIONS
+        // =========================================================
+        let isArabic = false;
+
+        const translations = {
+            en: {
+                langBtn: "عربي 🌐", mockBadge: "Mock Exam", profile: "Profile",
+                breadcrumb: "← Back to Course (English • JavaScript • Level 2 • Pre-Exam Preparation 1)",
+                practiceTitle: "Practice Mode", practiceDesc: "Select the most appropriate answer for each question.",
+                questionInstruction: "Select the program that outputs the following.", trickTitle: "💡 Explanation / Trick",
+                btnPrev: "❮ Previous", btnNext: "Next ❯", btnFinish: "View Results",
+                resultTitle: "Exam Completed!", resultDesc: "Here is your detailed performance summary.", btnRetake: "Retake Mock Exam",
+                msgExcellent: "Excellent Job! You fully understand the concepts and are ready for the real exam! 🚀",
+                msgGood: "Good effort! Review the tricky parts and you'll be perfect. 👍",
+                msgTryAgain: "Keep practicing! Programming is a journey of learning from mistakes. 💪"
+            },
+            ar: {
+                langBtn: "English 🌐", mockBadge: "امتحان تجريبي", profile: "الملف الشخصي",
+                breadcrumb: "← العودة للدورة (جافاسكريبت • المستوى الثاني • التحضير 1)",
+                practiceTitle: "وضع التدريب", practiceDesc: "اختر الإجابة البرمجية الأصح لكل سؤال.",
+                questionInstruction: "اختر البرنامج الذي يطبع المخرجات التالية:", trickTitle: "💡 التركة (الشرح الفني)",
+                btnPrev: "السابق ❯", btnNext: "❮ التالي", btnFinish: "عرض النتيجة",
+                resultTitle: "تم إنهاء الامتحان!", resultDesc: "إليك ملخص أدائك التفصيلي.", btnRetake: "إعادة الامتحان التجريبي",
+                msgExcellent: "عمل ممتاز! لقد أتقنت المفاهيم ومستعد للامتحان الحقيقي! 🚀",
+                msgGood: "مجهود جيد! راجع 'التركات' التي أخطأت بها وستكون مثالياً. 👍",
+                msgTryAgain: "استمر في التدريب! البرمجة رحلة تعتمد على التعلم من الأخطاء. 💪"
+            }
+        };
+
+        const questions = [
+            { // 01
+                output: "The last day of June is the 30th.",
+                options: [
+                    "let month = \"June\";\nlet lastDay = \"30th\";\n\nconsole.log(\"The last day of \" + month + \" is the \" + lastDay + \".\");",
+                    "let month = \"June\";\nlet lastDay = \"30th\";\n\nconsole.log(\"The last day of \" + month + \" is the \" + lastDay \".\");",
+                    "let month = \"June\";\nlet lastDay = \"30th\";\n\nconsole.log(\"The last day of \" + month + is the + lastDay + \".\");",
+                    "let month = \"June\";\nlet lastDay = \"30th\";\n\nconsole.log(\"The last day of \" * month * \" is the \" * lastDay * \".\");"
+                ],
+                correct: 0,
+                exp_en: "String concatenation requires the `+` operator between variables and literal strings. Option 1 correctly uses `+` throughout.",
+                exp_ar: "لدمج النصوص مع المتغيرات (Concatenation) يجب استخدام معامل الجمع `+`. الخيار الأول هو الوحيد الذي يستخدم العلامات بشكل سليم."
+            },
+            { // 02
+                output: "Today's lunch is sushi.",
+                options: [
+                    "let favoriteFood = \"hamburg steak\";\nlet lunchMenu = \"sushi\";\n\nif (favoriteFood != lunchMenu) {\n  console.log(\"Today's lunch is \" + lunchMenu + \".\");\n} else {\n  console.log(\"Today's lunch is my favorite, \" + favoriteFood + \".\");\n}",
+                    "let favoriteFood = \"hamburg steak\";\nlet lunchMenu = \"sushi\";\n\nif (favoriteFood == lunchMenu) {\n  console.log(\"Today's lunch is \" + lunchMenu + \".\");\n} else {\n  console.log(\"Today's lunch is my favorite, \" + favoriteFood + \".\");\n}",
+                    "let favoriteFood = \"hamburg steak\";\nlet lunchMenu = \"sushi\";\n\nif (favoriteFood !== \"hamburg steak\") {\n  console.log(\"Today's lunch is \" + lunchMenu + \".\");\n}",
+                    "let favoriteFood = \"hamburg steak\";\nlet lunchMenu = \"sushi\";\n\nif (favoriteFood == \"hamburg steak\") {\n  console.log(\"Today's lunch is my favorite, \" + favoriteFood + \".\");\n}"
+                ],
+                correct: 0,
+                exp_en: "The trick is using the inequality operator `!=`. Since 'hamburg steak' is NOT equal to 'sushi', the `if` block executes.",
+                exp_ar: "التركة هنا هي استخدام معامل عدم المساواة `!=`. بما أن الطعام المفضل (hamburg steak) لا يساوي طعام الغداء (sushi)، سيتم تنفيذ الكود الأول لطباعة السوشي."
+            },
+            { // 03
+                output: "Today's weather is sunny.\nYou don't need an umbrella.",
+                options: [
+                    "let weatherForecast = \"sunny\";\n\nconsole.log(\"Today's weather is \" + weatherForecast + \".\");\nif (weatherForecast == \"rainy\") {\n  console.log(\"You don't need an umbrella.\");\n}",
+                    "let weatherForecast = \"sunny\";\n\nconsole.log(\"Today's weather is \" + weatherForecast + \".\");\nif (weatherForecast != \"rainy\") {\n  console.log(\"You don't need an umbrella.\");\n}",
+                    "let weatherForecast = \"sunny\";\n\nconsole.log(\"Today's weather is \" weatherForecast \".\");\nif (weatherForecast != \"rainy\") {\n  console.log(\"You don't need an umbrella.\");\n}",
+                    "let weatherForecast = \"sunny\";\n\nconsole.log(\"Today's weather is \" weatherForecast \".\");\nif (weatherForecast == \"rainy\") {\n  console.log(\"You don't need an umbrella.\");\n}"
+                ],
+                correct: 1,
+                exp_en: "You need `!= \"rainy\"` to trigger the umbrella message. Options 3 and 4 are missing the `+` operators.",
+                exp_ar: "التركة هي شرط `!= \"rainy\"` لأن الطقس مشمس. الخيارات 3 و 4 ينقصها علامة `+` لدمج النص مما يسبب خطأ برمجي."
+            },
+            { // 04
+                output: "You can't get on an attraction.",
+                options: [
+                    "let height = 130;\nlet weight = 50;\n\nif ((height >= 140) && (weight >= 40)) {\n  console.log(\"You can get on an attraction.\");\n} else {\n  console.log(\"You can't get on an attraction.\");\n}",
+                    "let height = 130;\nlet weight = 50;\n\nif ((height >= 140) || (weight >= 40)) {\n  console.log(\"You can get on an attraction.\");\n} else {\n  console.log(\"You can't get on an attraction.\");\n}",
+                    "let height = 130;\nlet weight = 50;\n\nif (!(height >= 140) || !(weight >= 40)) {\n  console.log(\"You can get on an attraction.\");\n}",
+                    "let height = 130;\nlet weight = 50;\n\nif ((height <= 140) && (weight <= 40)) {\n  console.log(\"You can't get on an attraction.\");\n}"
+                ],
+                correct: 0,
+                exp_en: "The Logical AND `&&` requires both conditions to be true. Height is 130 (not >= 140), so the condition fails and drops to `else`.",
+                exp_ar: "التركة هي استخدام `&&` (وَ) المنطقية. ليركب اللعبة يجب تحقق الشرطين. بما أن الطول 130 فالشرط يفشل وينتقل للـ else."
+            },
+            { // 05
+                output: "Today is a bargain day.\nShop is closed.",
+                options: [
+                    "let weekday = \"Thursday\";\nlet currentTime = 8;\n\nif (weekday == \"Thursday\") {\n  console.log(\"Today is not a bargain day.\");\n} else {\n  console.log(\"Today is a bargain day.\");\n}\nif ((currentTime < 10) || (currentTime > 22)) {\n  console.log(\"Shop is open.\");\n} else {\n  console.log(\"Shop is closed.\");\n}",
+                    "let weekday = \"Thursday\";\nlet currentTime = 8;\n\nif (weekday == \"Thursday\") {\n  console.log(\"Today is a bargain day.\");\n}\nif ((currentTime > 10) && (currentTime < 22)) {\n  console.log(\"Shop is closed.\");\n}",
+                    "let weekday = \"Thursday\";\nlet currentTime = 8;\n\nif (weekday != \"Thursday\") {\n  console.log(\"Today is not a bargain day.\");\n} else {\n  console.log(\"Today is a bargain day.\");\n}\nif ((currentTime > 10) && (currentTime < 22)) {\n  console.log(\"Shop is open.\");\n} else {\n  console.log(\"Shop is closed.\");\n}",
+                    "let weekday = \"Thursday\";\nlet currentTime = 8;\n\nif (weekday != \"Thursday\") {\n  console.log(\"Today is a bargain day.\");\n} else {\n  console.log(\"Today is not a bargain day.\");\n}\nif ((currentTime > 10) && (currentTime < 22)) {\n  console.log(\"Shop is closed.\");\n} else {\n  console.log(\"Shop is open.\");\n}"
+                ],
+                correct: 2,
+                exp_en: "First `if` checks `!= \"Thursday\"` (False, goes to else). Second `if` uses `&&`. Since 8 is not > 10, it fails and goes to else.",
+                exp_ar: "التركة تعتمد على قراءة الشروط المعكوسة. الشرط الأول `!= \"Thursday\"` يعطي خطأ فينتقل لـ else، والثاني لأن 8 ليس أكبر من 10 يفشل وينتقل لـ else."
+            },
+            { // 06
+                output: "It is a special menu day.",
+                options: [
+                    "let weekday = \"Tuesday\";\n\nif (weekday == \"Friday\") {\n  console.log(\"It is a special menu day.\");\n} else {\n  console.log(\"It is a regular menu day.\");\n}",
+                    "let weekday = \"Tuesday\";\n\nif ((weekday == \"Tuesday\") || (weekday == \"Friday\")) {\n  console.log(\"It is a special menu day.\");\n} else {\n  console.log(\"It is a regular menu day.\");\n}",
+                    "let weekday = \"Tuesday\";\n\nif ((weekday == \"Tuesday\") && (weekday == \"Friday\")) {\n  console.log(\"It is a special menu day.\");\n} else {\n  console.log(\"It is a regular menu day.\");\n}",
+                    "let weekday = \"Tuesday\";\n\nif (weekday != \"Tuesday\") {\n  console.log(\"It is a special menu day.\");\n} else {\n  console.log(\"It is a regular menu day.\");\n}"
+                ],
+                correct: 1,
+                exp_en: "The OR operator `||` matches either Tuesday or Friday. Since the day is Tuesday, it triggers correctly.",
+                exp_ar: "التركة هي معامل 'أو' `||`. إذا كان اليوم إما الثلاثاء أو الجمعة سيتم تنفيذ الجملة. الـ `&&` مستحيل لأن المتغير لا يملك قيمتين معاً."
+            },
+            { // 07
+                output: "We have physical education today.\nClass is held indoors.",
+                options: [
+                    "let weekday = \"Friday\";\nlet weather = \"rainy\";\n\nif ((weekday == \"Monday\") || (weekday == \"Friday\")) {\n  console.log(\"We have physical education today.\");\n}\nif (weather == \"sunny\") {\n  console.log(\"Class is held indoors.\");\n}",
+                    "let weekday = \"Friday\";\nlet weather = \"rainy\";\n\nif ((weekday == \"Monday\") || (weekday == \"Friday\")) {\n  console.log(\"We have physical education today.\");\n}\nif (weather != \"sunny\") {\n  console.log(\"Class is held indoors.\");\n}",
+                    "let weekday = \"Friday\";\nlet weather = \"rainy\";\n\nif ((weekday == \"Monday\") && (weekday == \"Friday\")) {\n  console.log(\"We have physical education today.\");\n}\nif (weather != \"sunny\") {\n  console.log(\"Class is held indoors.\");\n}",
+                    "let weekday = \"Friday\";\nlet weather = \"rainy\";\n\nif ((weekday == \"Monday\") && (weekday == \"Friday\")) {\n  console.log(\"We have physical education today.\");\n}\nif (weather == \"sunny\") {\n  console.log(\"Class is held indoors.\");\n}"
+                ],
+                correct: 1,
+                exp_en: "First `if` uses `||` to match Friday. Second `if` uses `!= \"sunny\"` to successfully match \"rainy\".",
+                exp_ar: "الشرط الأول يجب أن يكون `||` ليعمل يوم الجمعة. الشرط الثاني `!= \"sunny\"` صحيح لأن الطقس ممطر (ليس مشمساً)."
+            },
+            { // 08
+                output: "You can buy tickets.",
+                options: [
+                    "let possessionMoney = 10000;\nlet ticketPrice = 8000;\n\nif (possessionMoney < ticketPrice) {\n  console.log(\"You can buy tickets.\");\n}",
+                    "let possessionMoney = 10000;\nlet ticketPrice = 8000;\n\nif (!(possessionMoney < ticketPrice)) {\n  console.log(\"You can buy tickets.\");\n}",
+                    "let possessionMoney = 10000;\nlet ticketPrice = 8000;\n\nif (possessionMoney == ticketPrice) {\n  console.log(\"You can buy tickets.\");\n}",
+                    "let possessionMoney = 10000;\nlet ticketPrice = 8000;\n\nif (!(possessionMoney > ticketPrice)) {\n  console.log(\"You can buy tickets.\");\n}"
+                ],
+                correct: 1,
+                exp_en: "10000 < 8000 is False. The Logical NOT `!` reverses this False into a True, executing the code.",
+                exp_ar: "فخ معامل النفي `!`! الشرط (10000 < 8000) نتيجته 'خطأ'، ولكن وضع `!` يعكس النتيجة لتصبح 'صحيحة' ويطبع الرسالة."
+            },
+            { // 09
+                output: "Ryo passed.",
+                options: [
+                    "let name = \"Ryo\";\nlet scienceScore = 60;\nlet mathScore = 90;\nlet borderScore = 60;\n\nif ((scienceScore <= borderScore) && (mathScore <= borderScore)) {\n  console.log(name + \" passed.\");\n}",
+                    "let name = \"Ryo\";\nlet scienceScore = 60;\nlet mathScore = 90;\nlet borderScore = 60;\n\nif (!((scienceScore <= borderScore) && (mathScore <= borderScore))) {\n  console.log(name - \" passed.\");\n}",
+                    "let name = \"Ryo\";\nlet scienceScore = 60;\nlet mathScore = 90;\nlet borderScore = 60;\n\nif ((scienceScore >= borderScore) || (mathScore >= borderScore)) {\n  console.log(name + \" passed.\");\n}",
+                    "let name = \"Ryo\";\nlet scienceScore = 60;\nlet mathScore = 90;\nlet borderScore = 60;\n\nif (!((scienceScore <= borderScore) && (mathScore <= borderScore))) {\n  console.log(name + \" passed.\");\n}"
+                ],
+                correct: 3,
+                exp_en: "Math score 90 <= 60 is False. The `&&` condition is False. The outer `!` makes it True. Option 2 has a typo (`-` instead of `+`).",
+                exp_ar: "تركة مزدوجة: النفي `!` يجعل الشرط الخاطئ صحيحاً. الخيار الثاني يحتوي على علامة طرح `-` بدلاً من الجمع `+` لدمج النص، لذا 4 هو الصحيح."
+            },
+            { // 10
+                output: "You get a coupon.\nA 1,000 yen discount is applied.\nThe total amount is as follows.\n11000",
+                options: [
+                    "let totalPrice = 12000;\nlet purchaseNum = 10;\nlet time = 21;\n\nif (totalPrice > 15000 && purchaseNum >= 8) {\n  console.log(\"You get a coupon.\");\n}\nif (time < 21) {\n  console.log(\"A 1,000 yen discount is applied.\");\n  totalPrice = totalPrice - 1000;\n}\nconsole.log(\"The total amount is as follows.\");\nconsole.log(totalPrice);",
+                    "let totalPrice = 12000;\nlet purchaseNum = 10;\nlet time = 21;\n\nif (totalPrice > 15000 || purchaseNum >= 8) {\n  console.log(\"You get a coupon.\");\n}\nif (!(time < 21)) {\n  console.log(\"A 1,000 yen discount is applied.\");\n  totalPrice = totalPrice - 1000;\n}\nconsole.log(\"The total amount is as follows.\");\nconsole.log(totalPrice);",
+                    "let totalPrice = 12000;\nlet purchaseNum = 10;\nlet time = 21;\n\nif (totalPrice > 15000 || purchaseNum >= 8) {\n  console.log(\"You get a coupon.\");\n}\nif (time < 21) {\n  console.log(\"A 1,000 yen discount is applied.\");\n  totalPrice = totalPrice - 1000;\n}\nconsole.log(\"The total amount is as follows.\");\nconsole.log(totalPrice);",
+                    "let totalPrice = 12000;\nlet purchaseNum = 10;\nlet time = 21;\n\nif (totalPrice > 15000 || purchaseNum >= 8) {\n  console.log(\"You get a coupon.\");\n}\nif (!(time < 21)) {\n  console.log(\"A 1,000 yen discount is applied.\");\n}\nconsole.log(\"The total amount is as follows.\");\nconsole.log(totalPrice);"
+                ],
+                correct: 1,
+                exp_en: "First `if` needs `||` because total price is low but purchaseNum matches. Second needs `!` because 21 < 21 is False.",
+                exp_ar: "نفس فكرة النفي! الشرط الأول يحتاج `||` لأن السعر لم يتجاوز 15000. الشرط الثاني `(time < 21)` خطأ، فنحتاج النفي `!` لتطبيق الخصم."
+            },
+            { // 11
+                output: "Library is closed on Mondays.",
+                options: [
+                    "let weekdays = [\"Mondays\", \"Tuesdays\", \"Wednesdays\", \"Thursdays\", \"Fridays\"];\n\nif (let i = 0; i < 5; i++) {\n  if (i == 0) {\n    console.log(\"Library is closed on \" + weekdays[i] + \".\");\n  }\n}",
+                    "let weekdays = [\"Mondays\", \"Tuesdays\", \"Wednesdays\", \"Thursdays\", \"Fridays\"];\n\nfor (let i = 5; i < 0; i++) {\n  if (i == 0) {\n    console.log(\"Library is closed on \" + weekdays[i] + \".\");\n  }\n}",
+                    "let weekdays = [\"Mondays\", \"Tuesdays\", \"Wednesdays\", \"Thursdays\", \"Fridays\"];\n\nfor (let i = 0; i < 5; i++) {\n  if (i == 0) {\n    console.log(\"Library is closed on \" + weekdays[i] + \".\");\n  }\n}",
+                    "let weekdays = [\"Mondays\", \"Tuesdays\", \"Wednesdays\", \"Thursdays\", \"Fridays\"];\n\nfor (let i = 0; i < 5; i++) {\n  if (i == 1) {\n    console.log(\"Library is closed on \" + weekdays[i] + \".\");\n  }\n}"
+                ],
+                correct: 2,
+                exp_en: "Valid `for` loop syntax testing index 0 for Mondays.",
+                exp_ar: "التركة هي التمييز بين هيكل `if` و `for`. الخيار 1 استخدم `if` لكتابة حلقة وهذا خطأ. الخيار 3 هو حلقة التكرار المطابقة للفهرس 0 (يوم الإثنين)."
+            },
+            { // 12
+                output: "Display the value of 3 multiplied by 10.\n30\nDisplay the value of 30 multiplied by 10.\n300\nDisplay the value of 300 multiplied by 10.\n3000",
+                options: [
+                    "let num = \"3\";\n\nif (let i = 0; i < 3; i++) {\n  console.log(\"Display the value of \" num \" multiplied by 10.\");\n  num = num + \"0\";\n  console.log(num);\n}",
+                    "let num = \"3\";\n\nif (let i = 0; i < 3; i++) {\n  console.log(\"Display the value of \" + num + \" multiplied by 10.\");\n  num = num + \"0\";\n  console.log(num);\n}",
+                    "let num = \"3\";\n\nfor (let i = 0; i < 3; i++) {\n  console.log(\"Display the value of \" + num + \" multiplied by 10.\");\n  num = num + \"0\";\n  console.log(num);\n}",
+                    "let num = \"3\";\n\nfor (let i = 0; i < 3; i++) {\n  console.log(\"Display the value of \" num \" multiplied by 10.\");\n  num = num + \"0\";\n  console.log(num);\n}"
+                ],
+                correct: 2,
+                exp_en: "Since `num` is a string `\"3\"`, adding `\"0\"` concatenates it. Proper loop uses `for` and `+` operators.",
+                exp_ar: "تركة خادعة! الرقم `\"3\"` مسجل كنص. عندما تجمع نصين `num + \"0\"` يتم لصقهما لتصبح `\"30\"` ثم `\"300\"`. الخيار 3 استخدم `for` و `+` السليمة."
+            },
+            { // 13
+                output: "There is Japanese homework.\nThere is no math homework.\nThere is no English homework.\nThere is science homework.\nThere is social studies homework.",
+                options: [
+                    "let subjects = [\"Japanese\", \"math\", \"English\", \"science\", \"social studies\"];\n\nfor (let i = 0; i < 5; i++) {\n  if ((subjects[i] != \"math\") && (subjects[i] != \"English\")) {\n    console.log(\"There is \" + subjects[i] + \" homework.\");\n  } else {\n    console.log(\"There is no \" + subjects[i] + \" homework.\");\n  }\n}",
+                    "let subjects = [\"Japanese\", \"math\", \"English\", \"science\", \"social studies\"];\n\nfor (let i = 0; i < 5; i++) {\n  if ((subjects[i] != \"math\") || (subjects[i] != \"English\")) {\n    console.log(\"There is \" + subjects[i] + \" homework.\");\n  } else {\n    console.log(\"There is no \" + subjects[i] + \" homework.\");\n  }\n}",
+                    "let subjects = [\"Japanese\", \"math\", \"English\", \"science\", \"social studies\"];\n\nfor (let i = 0; i < 5; i++) {\n  if ((subjects[i] == \"math\") && (subjects[i] == \"English\")) {\n    console.log(\"There is \" + subjects[i] + \" homework.\");\n  } else {\n    console.log(\"There is no \" + subjects[i] + \" homework.\");\n  }\n}",
+                    "let subjects = [\"Japanese\", \"math\", \"English\", \"science\", \"social studies\"];\n\nfor (let i = 0; i < 5; i++) {\n  if ((subjects[i] == \"math\") || (subjects[i] == \"English\")) {\n    console.log(\"There is no \" + subjects[i] + \" homework.\");\n  } else {\n    console.log(\"There is \" + subjects[i] + \" homework.\");\n  }\n}"
+                ],
+                correct: 0,
+                exp_en: "It checks: If subject is NOT math AND NOT English, print there is homework. Otherwise (`else`), print no homework.",
+                exp_ar: "لتركة المنطقية: لكي تطبع 'يوجد واجب' يجب أن تكون المادة (ليست رياضيات) وَ (ليست إنجليزي) في نفس الوقت، نستخدم `&&` مع النفي `!=`."
+            },
+            { // 14
+                output: "Baseball is played on the ground.\nBasketball is played in the gym.\nSoccer is played on the ground.\nVolleyball is played in the gym.",
+                options: [
+                    "let sports = [\"Baseball\", \"Basketball\", \"Soccer\", \"Volleyball\"];\nlet outdoorSports = [\"Baseball\", \"Soccer\"];\nlet place = \"on the ground\";\n\nfor (let i = 0; i < 4; i++) {\n  if (!((sports[i] == outdoorSports[0]) || (sports[i] == outdoorSports[1]))) {\n    place = \"in the gym\";\n  }\n  console.log(sports[i] + \" is played \" + place + \".\");\n  place = \"on the ground\";\n}",
+                    "let sports = [\"Baseball\", \"Basketball\", \"Soccer\", \"Volleyball\"];\nlet outdoorSports = [\"Baseball\", \"Soccer\"];\nlet place = \"on the ground\";\n\nif (let i = 0; i < 4; i++) {\n  if (((sports[i] == outdoorSports[0]) || (sports[i] == outdoorSports[1]))) {\n    place = \"in the gym\";\n  }\n  console.log(sports[i] + \" is played \" + place + \".\");\n  place = \"on the ground\";\n}",
+                    "let sports = [\"Baseball\", \"Basketball\", \"Soccer\", \"Volleyball\"];\nlet outdoorSports = [\"Baseball\", \"Soccer\"];\nlet place = \"on the ground\";\n\nfor (let i = 0; i < 4; i++) {\n  if (((sports[i] == outdoorSports[0]) || (sports[i] == outdoorSports[1]))) {\n    place = \"in the gym\";\n  }\n  console.log(sports[i] + \" is played \" + place + \".\");\n  place = \"on the ground\";\n}",
+                    "let sports = [\"Baseball\", \"Basketball\", \"Soccer\", \"Volleyball\"];\nlet outdoorSports = [\"Baseball\", \"Soccer\"];\nlet place = \"on the ground\";\n\nif (let i = 0; i < 4; i++) {\n  if (!((sports[i] == outdoorSports[0]) || (sports[i] == outdoorSports[1]))) {\n    place = \"in the gym\";\n  }\n  console.log(sports[i] + \" = is played \" + place + \".\");\n  place = \"on the ground\";\n}"
+                ],
+                correct: 0,
+                exp_en: "The `!` operator reverses the logic. If it is NOT baseball or soccer, change place to 'gym'.",
+                exp_ar: "نفي مركب! إذا كانت الرياضة (ليست بيسبول) أو (ليست كرة قدم)، سيتم تغيير المكان إلى الصالة `in the gym`. بدون النفي `!` سيعكس الأماكن."
+            },
+            { // 15
+                output: "My hobbies are playing soccer and cooking.",
+                options: [
+                    "let activities = [\"playing soccer\", \"reading books\", \"cooking\", \"traveling\"];\n\nconsole.log(\"My hobbies are \" + activities[0] + \" and \" + activities[2] + \".\");",
+                    "let activities = [\"playing soccer\"], [\"reading books\"], [\"cooking\"], [\"traveling\"];\n\nconsole.log(\"My hobbies are \" + activities[0] + \" and \" + activities[2] + \".\");",
+                    "let activities = [\"playing soccer\", \"reading books\", \"cooking\", \"traveling\"];\n\nconsole.log(\"My hobbies are \" + activities[1] + \" and \" + activities[3] + \".\");",
+                    "let activities = [\"playing soccer\", \"reading books\", \"cooking\", \"traveling\"];\n\nconsole.log(\"My hobbies are \" + activities[0] + \" and \" + activities[1] + \".\");"
+                ],
+                correct: 0,
+                exp_en: "Arrays are zero-indexed. `[0]` accesses the first element (soccer), and `[2]` accesses the third (cooking).",
+                exp_ar: "الفهرسة تبدأ من الصفر (Zero-based Indexing). العنصر الأول رقمه 0، والعنصر الثالث 'cooking' رقمه 2."
+            },
+            { // 16
+                output: "Kenta will come at 6:00 pm.\nRyoya will come at 6:30 pm.\nHanako will come at 6:00 pm.\nAya will come at 7:00 pm.",
+                options: [
+                    "let visiters = [\"Kenta\", \"Ryoya\", \"Hanako\", \"Aya\"];\nlet arrivalTime = \"\";\n\nfor (let i = 0; i < 4; i++) {\n  if ((visiters[i] == \"Kenta\") && (visiters[i] == \"Hanako\")) {\n    arrivalTime = \"6:00 pm\";\n  } else if (visiters[i] == \"Ryoya\") {\n    arrivalTime = \"6:30 pm\";\n  } else {\n    arrivalTime = \"7:00 pm\";\n  }\n  console.log(visiters[i] + \" will come at \" + arrivalTime + \".\");\n}",
+                    "let visiters = [\"Kenta\", \"Ryoya\", \"Hanako\", \"Aya\"];\nlet arrivalTime = \"\";\n\nfor (let i = 0; i < 4; i++) {\n  if ((visiters[i] == \"Kenta\") || (visiters[i] == \"Hanako\")) {\n    arrivalTime = \"6:00 pm\";\n  } else if (visiters[i] == \"Ryoya\") {\n    arrivalTime = \"6:30 pm\";\n  } else {\n    arrivalTime = \"7:00 pm\";\n  }\n  console.log(visiters[i] + \" will come at \" + arrivalTime + \".\");\n}",
+                    "let visiters = [\"Kenta\", \"Ryoya\", \"Hanako\", \"Aya\"];\nlet arrivalTime = \"\";\n\nfor (let i = 0; i < 4; i++) {\n  if ((visiters[i] == \"Kenta\") || (visiters == \"Hanako\")) {\n    arrivalTime = \"6:00 pm\";\n  } else if (visiters[i] == \"Ryoya\") {\n    arrivalTime = \"6:30 pm\";\n  } else {\n    arrivalTime = \"7:00 pm\";\n  }\n  console.log(visiters[i] + \" will come at \" + arrivalTime + \".\");\n}",
+                    "let visiters = [\"Kenta\", \"Ryoya\", \"Hanako\", \"Aya\"];\nlet arrivalTime = \"\";\n\nfor (let i = 0; i < 4; i++) {\n  if ((visiters[i] == \"Kenta\") && (visiters == \"Hanako\")) {\n    arrivalTime = \"6:00 pm\";\n  } else if (visiters[i] == \"Ryoya\") {\n    arrivalTime = \"6:30 pm\";\n  } else {\n    arrivalTime = \"7:00 pm\";\n  }\n  console.log(visiters[i] + \" will come at \" + arrivalTime + \".\");\n}"
+                ],
+                correct: 1,
+                exp_en: "You must use `||` (OR) because the string value cannot be 'Kenta' AND 'Hanako' at the same time.",
+                exp_ar: "التركة هي استحالة استخدام `&&` هنا لأن قيمة المتغير في اللفة الواحدة لا يمكن أن تكون كلمتين مختلفتين. نستخدم `||` لدمج الوقت."
+            },
+            { // 17
+                output: "I will go on a business trip to the U.S. in April.\nI will go on a business trip to France in November.",
+                options: [
+                    "let businessTripDestinations = [\"the U.S.\", \"Japan\", \"France\"];\nlet months = [\"April\", \"July\", \"November\"];\n\nfor (let i = 0; i < businessTripDestinations.length; i++) {\n  if (businessTripDestinations[i] != \"Japan\") {\n    console.log(\"I will go on a business trip to \" + businessTripDestinations[i] + \" in \" + months[i] + \".\");\n  }\n}",
+                    "let businessTripDestinations = [\"the U.S.\", \"Japan\", \"France\"];\nlet months = [\"April\", \"July\", \"November\"];\n\nfor (let i = 0; i < businessTripDestinations.length; i++) {\n  if (!(businessTripDestinations[i] == \"Japan\")) {\n    console.log(\"I will go on a business trip to \" + businessTripDestinations[i] + \" in \" + months[i] + \".\");\n  }\n}",
+                    "let businessTripDestinations = [\"the U.S.\", \"Japan\", \"France\"];\nlet months = [\"April\", \"July\", \"November\"];\n\nfor (let i = 0; i < businessTripDestinations.length; 3++) {\n  if (!(businessTripDestinations[i] == \"Japan\")) {\n    console.log(\"I will go on a business trip to \" + businessTripDestinations[i] + \" in \" + months[i] + \".\");\n  }\n}",
+                    "let businessTripDestinations = [\"the U.S.\", \"Japan\", \"France\"];\nlet months = [\"April\", \"July\", \"November\"];\n\nfor (let i = 0; i < businessTripDestinations.length; i++) {\n  if (businessTripDestinations[i] == \"Japan\") {\n    console.log(\"I will go on a business trip to \" + businessTripDestinations[i] + \" in \" + months[i] + \".\");\n  }\n}"
+                ],
+                correct: 1,
+                exp_en: "`!(... == \"Japan\")` correctly negates the check, skipping Japan. Option 3 has a syntax error `3++`.",
+                exp_ar: "نفي الأقواس `!(... == \"Japan\")` يقوم بنفس عمل `!=` لتخطي اليابان في الطباعة. الخيار الثالث يحتوي على خطأ `3++` بدلاً من `i++`."
+            },
+            { // 18
+                output: "Order a sundae.",
+                options: [
+                    "let foodList = [\"salad\", \"grilled chicken\", \"sundae\"];\n\nconsole.log(\"Order a \" + foodList[1] + \".\");",
+                    "let foodList = [\"salad\", \"grilled chicken\", \"sundae\"];\n\nconsole.log(\"Order a \" + foodList[2] + \".\");",
+                    "let foodList = [\"salad\", \"grilled chicken\", \"sundae\"];\n\nconsole.log(\"Order a \" + foodList[0] + \".\");",
+                    "let foodList = [\"salad\", \"grilled chicken\", \"sundae\"];\n\nconsole.log(\"Order a \" + foodList[3] + \".\");"
+                ],
+                correct: 1,
+                exp_en: "Array indexes start at 0. 'salad' is 0, 'grilled chicken' is 1, and 'sundae' is 2.",
+                exp_ar: "ترتيب المصفوفات يبدأ من 0 دائماً. السلطة 0، الدجاج 1، والمثلجات (Sundae) رقمها 2."
+            },
+            { // 19
+                output: "The possible days for soccer practice games are as follows.\n5th\n7th",
+                options: [
+                    "let dates = [\"5th\", \"6th\", \"7th\", \"8th\"];\nlet weatherForecasts = [\"cloudy\", \"sunny\", \"sunny\", \"rainy\"];\nlet participantsNumbers = [22, 17, 25, 27];\n\nconsole.log(\"The possible days for soccer practice games are as follows.\");\nfor (let i = 0; i < 4; i++) {\n  if ((weatherForecasts[i] != \"rainy\") || (participantsNumbers >= 22)) {\n    console.log(dates[i]);\n  }\n}",
+                    "let dates = [\"5th\", \"6th\", \"7th\", \"8th\"];\nlet weatherForecasts = [\"cloudy\", \"sunny\", \"sunny\", \"rainy\"];\nlet participantsNumbers = [22, 17, 25, 27];\n\nconsole.log(\"The possible days for soccer practice games are as follows.\");\nfor (let i = 0; i < 4; i++) {\n  if ((weatherForecasts[i] != \"rainy\") && (participantsNumbers[i] >= 22)) {\n    console.log(dates[i]);\n  }\n}",
+                    "let dates = [\"5th\", \"6th\", \"7th\", \"8th\"];\nlet weatherForecasts = [\"cloudy\", \"sunny\", \"sunny\", \"rainy\"];\nlet participantsNumbers = [22, 17, 25, 27];\n\nconsole.log(\"The possible days for soccer practice games are as follows.\");\nfor (let i = 0; i < 4; i++) {\n  if ((weatherForecasts != \"rainy\") && (participantsNumbers >= 22)) {\n    console.log(dates[i]);\n  }\n}",
+                    "let dates = [\"5th\", \"6th\", \"7th\", \"8th\"];\nlet weatherForecasts = [\"cloudy\", \"sunny\", \"sunny\", \"rainy\"];\nlet participantsNumbers = [22, 17, 25, 27];\n\nconsole.log(\"The possible days for soccer practice games are as follows.\");\nfor (let i = 0; i < 4; i++) {\n  if ((weatherForecasts[i] != \"rainy\") || (participantsNumbers[i] >= 22)) {\n    console.log(dates[i]);\n  }\n}"
+                ],
+                correct: 1,
+                exp_en: "Requires BOTH conditions to be met `&&` AND requires specific array index `[i]` for both checks.",
+                exp_ar: "المباراة تقام فقط إذا تحقق الشرطان معاً (ليست ممطرة وَ الحضور أكبر من 22) نستخدم `&&`. الخيار الثاني هو الوحيد الذي وضع الفهرس `[i]` لكليهما."
+            },
+            { // 20
+                output: "Child or senior discount is applied.\nRegular price applies.\nChild or senior discount is applied.",
+                options: [
+                    "let ages = [5, 40, 65];\n\nfor (let i = 0; i < ages.length; i++) {\n  if ((ages < 10) && (ages > 60)) {\n    console.log(\"Child or senior discount is applied.\");\n  } else {\n    console.log(\"Regular price applies.\");\n  }\n}",
+                    "let ages = [5, 40, 65];\n\nfor (let i = 0; i < ages.length; i++) {\n  if ((ages < 10) || (ages > 60)) {\n    console.log(\"Child or senior discount is applied.\");\n  } else {\n    console.log(\"Regular price applies.\");\n  }\n}",
+                    "let ages = [5, 40, 65];\n\nfor (let i = 0; i < ages.length; i++) {\n  if ((ages[i] < 10) && (ages[i] > 60)) {\n    console.log(\"Child or senior discount is applied.\");\n  } else {\n    console.log(\"Regular price applies.\");\n  }\n}",
+                    "let ages = [5, 40, 65];\n\nfor (let i = 0; i < ages.length; i++) {\n  if ((ages[i] < 10) || (ages[i] > 60)) {\n    console.log(\"Child or senior discount is applied.\");\n  } else {\n    console.log(\"Regular price applies.\");\n  }\n}"
+                ],
+                correct: 3,
+                exp_en: "Age cannot be BOTH <10 and >60, so use `||`. Also requires array index `[i]`.",
+                exp_ar: "التركة هي استحالة استخدام `&&`، لأن العمر لا يمكن أن يكون أقل من 10 وأكبر من 60 معاً. نستخدم `||` مع التأكد من وضع فهرس `[i]` للمتغير."
+            },
+            { // 21
+                output: "Today's menu is as follows.\nsandwich\nsalad\ncoffee",
+                options: [
+                    "let menuList = [\"sandwich\"], [\"salad\"], [\"coffee\"];\n\nconsole.log(\"Today's menu is as follows.\");\nfor (let i = 0; i < 3; i++) {\n  console.log(menuList[i]);\n}",
+                    "let menuList = [\"sandwich\"], [\"salad\"], [\"coffee\"];\n\nconsole.log(\"Today's menu is as follows.\");\nfor (let i = 0; i < 3; i++) {\n  console.log(menuList);\n}",
+                    "let menuList = [\"sandwich\", \"salad\", \"coffee\"];\n\nconsole.log(\"Today's menu is as follows.\");\nfor (let i = 0; i < 3; i++) {\n  console.log(menuList[i]);\n}",
+                    "let menuList = [\"sandwich\", \"salad\", \"coffee\"];\n\nconsole.log(\"Today's menu is as follows.\");\nfor (let i = 0; i < 3; i++) {\n  console.log(menuList);\n}"
+                ],
+                correct: 2,
+                exp_en: "Correct array syntax involves all items inside a single bracket `[ ]`. Then log `menuList[i]`.",
+                exp_ar: "التركة في صياغة المصفوفة الأساسية. يجب وضع جميع العناصر داخل قوسين `[ ]` مفصولة بفواصل."
+            },
+            { // 22
+                output: "Yuta is the secretary.\nShun is the team leader.",
+                options: [
+                    "let memberList = {\"Takuya\", \"Yuta\", \"Shun\", \"Kouta\"};\nlet leader = \"Shun\";\nlet secretary = \"Yuta\";\n\nfor (let i = 0; i < memberList.length; i++) {\n  if (memberList[i] == leader) {\n    console.log(memberList[i] + \" is the team leader.\");\n  } else if (memberList[i] == secretary) {\n    console.log(memberList[i] + \" is the secretary.\");\n  }\n}",
+                    "let memberList = [\"Takuya\", \"Yuta\", \"Shun\", \"Kouta\"];\nlet leader = \"Shun\";\nlet secretary = \"Yuta\";\n\nfor (let i = 0; i < memberList.length; i++) {\n  if (memberList[i] == leader) {\n    console.log(memberList[i] + \" is the team leader.\");\n  } else if (memberList[i] == secretary) {\n    console.log(memberList[i] + \" is the secretary.\");\n  }\n}",
+                    "let memberList = [\"Takuya\", \"Yuta\", \"Shun\", \"Kouta\"];\nlet leader = \"Shun\";\nlet secretary = \"Yuta\";\n\nfor (let i = 0; i < memberList; i++) {\n  if (memberList[i] == leader) {\n    console.log(memberList[i] + \" is the team leader.\");\n  } else if (memberList[i] == secretary) {\n    console.log(memberList[i] + \" is the secretary.\");\n  }\n}",
+                    "let memberList = [\"Takuya\", \"Yuta\", \"Shun\", \"Kouta\"];\nlet leader = \"Shun\";\nlet secretary = \"Yuta\";\n\nfor (let i = 0; i < memberList.length; i++) {\n  if (memberList == leader) {\n    console.log(memberList[i] + \" is the team leader.\");\n  } else if (memberList == secretary) {\n    console.log(memberList[i] + \" is the secretary.\");\n  }\n}"
+                ],
+                correct: 1,
+                exp_en: "Option 1 uses curly braces `{}`. Option 3 lacks `.length` in the loop condition. Option 2 is perfectly structured.",
+                exp_ar: "التركة: الأقواس المموجة `{}` تستخدم للـ Objects وليس للمصفوفات `[]`. وفي حلقة for يجب كتابة `.length`."
+            },
+            { // 23
+                output: "You can get triple points on the 3rd.\nFree delivery.",
+                options: [
+                    "let shoppingBasket = [\"comic\", \"novel\", \"computer\", \"sneakers\", \"seasonings\"];\nlet date = \"3rd\";\n\nif (date == \"3rd\") {\n  console.log(\"You can get triple points on the \" + date + \".\");\n}\nif (shoppingBasket.length > 3) {\n  console.log(\"Free delivery.\");\n}",
+                    "let shoppingBasket = [\"comic\", \"novel\", \"computer\", \"sneakers\", \"seasonings\"];\nlet date = \"3rd\";\n\nif (date == \"3rd\") {\n  console.log(\"You can get triple paints on the \" + date + \".\");\n}\nif (shoppingBasket > 3) {\n  console.log(\"Free delivery.\");\n}",
+                    "let shoppingBasket = [\"comic\", \"novel\", \"computer\", \"sneakers\", \"seasonings\"];\nlet date = \"3rd\";\n\nif (date == \"3rd\") {\n  console.log(\"You can get triple points on the \" + date + \".\");\n}\nif (shoppingBasket > 3) {\n  console.log(\"Free delivery.\");\n}",
+                    "let shoppingBasket = [\"comic\", \"novel\", \"computer\", \"sneakers\", \"seasonings\"];\nlet date = \"3rd\";\n\nif (date == \"3rd\") {\n  console.log(\"You can get triple paints on the \" + date + \".\");\n}\nif (shoppingBasket.length > 3) {\n  console.log(\"Free delivery.\");\n}"
+                ],
+                correct: 0,
+                exp_en: "To check how many items are in an array, you must explicitly use `.length` (`shoppingBasket.length`).",
+                exp_ar: "التركة هي استخدام الخاصية `.length` لعد عناصر المصفوفة `shoppingBasket.length > 3`. واحذر التلاعب بكلمة paints بدل points."
+            },
+            { // 24
+                output: "Bath washing is finished.\nRoom cleaning is finished.\nLaundry is finished.\nHomework is finished.",
+                options: [
+                    "let taskList = [\"Bath washing\", \"Room cleaning\", \"Laundry\", \"Homework\"];\nfor (let i = 0; i < taskList.length; i++) {\n  console.log(taskList[i] + \" is finished.\");\n}",
+                    "let taskList = [\"Bath washing\", \"Room cleaning\", \"Laundry\", \"Homework\"];\nif (let i = 0; i < taskList; i++) {\n  console.log(taskList[i] + \" is finished.\");\n}",
+                    "let taskList = [\"Bath washing\", \"Room cleaning\", \"Laundry\", \"Homework\"];\nfor (let i = 0; i < taskList; i++) {\n  console.log(taskList[i] + \" is finished.\");\n}",
+                    "let taskList = [\"Bath washing\", \"Room cleaning\", \"Laundry\", \"Homework\"];\nif (let i = 0; i < taskList.length; i++) {\n  console.log(taskList[i] + \" is finished.\");\n}"
+                ],
+                correct: 0,
+                exp_en: "Requires the `for` keyword (not `if`) and the `.length` property to correctly iterate.",
+                exp_ar: "لا يمكن بدء حلقة تكرارية بكلمة `if`. يجب استخدام `for` مع التأكد من إضافة `.length`."
+            },
+            { // 25
+                output: "Buy a shirt.\nBuy pants.",
+                options: [
+                    "let clothesList = [\"a shirt\", \"pants\", \"a skirt\"];\nfor (let i = 0; i < clothesList; i++) {\n  if (!(clothesList[i] == \"a skirt\")) {\n    console.log(\"Buy \" + clothesList[i] + \".\");\n  }\n}",
+                    "let clothesList = [\"a shirt\"], [\"pants\"], [\"a skirt\"];\nfor (let i = 0; i < clothesList; i++) {\n  if (!(clothesList[i] == \"a skirt\")) {\n    console.log(\"Buy \" + clothesList[i] + \".\");\n  }\n}",
+                    "let clothesList = [\"a shirt\"], [\"pants\"], [\"a skirt\"];\nfor (let i = 0; i < clothesList.length; i++) {\n  if (!(clothesList[i] == \"a skirt\")) {\n    console.log(\"Buy \" + clothesList[i] + \".\");\n  }\n}",
+                    "let clothesList = [\"a shirt\", \"pants\", \"a skirt\"];\nfor (let i = 0; i < clothesList.length; i++) {\n  if (!(clothesList[i] == \"a skirt\")) {\n    console.log(\"Buy \" + clothesList[i] + \".\");\n  }\n}"
+                ],
+                correct: 3,
+                exp_en: "Initializes array correctly, uses `.length` in the `for` loop, and uses `!` to exclude 'a skirt'.",
+                exp_ar: "تعريف المصفوفة بقوسين `[ ]`. استخدام `.length` لإنهاء الحلقة. واستخدام النفي `!` لاستثناء التنورة من الطباعة."
+            },
+            { // 26
+                output: "Total score is 100.",
+                options: [
+                    "let score1 = 50;\nlet score2 = 50;\n\nconsole.log(\"Total score is \" + (score1 + score2) + \".\");",
+                    "let score1 = 50;\nlet score2 = 50;\n\nconsole.log(\"Total score is \" + score1 + score2 + \".\");",
+                    "let score1 = 50;\nlet score2 = 50;\n\nconsole.log(\"Total score is \" * (score1 + score2) * \".\");",
+                    "let score1 = 50;\nlet score2 = 50;\n\nconsole.log(\"Total score is (score1 + score2).\");"
+                ],
+                correct: 0,
+                exp_en: "Using parenthesis `(score1 + score2)` forces JavaScript to perform math addition *before* string concatenation.",
+                exp_ar: "تركة رياضية! الأقواس `(score1 + score2)` تجبر جافاسكريبت على جمعهما رياضياً (100) قبل دمجهما كـ 'نص' مع الجملة المكتوبة."
+            }
+        ];
+
+        // =========================================================
+        // APPLICATION LOGIC
+        // =========================================================
+        let currentIndex = 0;
+        let userAnswers = new Array(questions.length).fill(null);
+
+        const targetOutputEl = document.getElementById('target-output-text');
+        const optionsContainer = document.getElementById('options-container');
+        const btnPrev = document.getElementById('btn-prev');
+        const btnNext = document.getElementById('btn-next');
+        const btnFinish = document.getElementById('btn-finish');
+        const progressBar = document.getElementById('progress-bar');
+        const explanationBox = document.getElementById('explanation-box');
+        const trickText = document.getElementById('trick-text');
+
+        function initExam() {
+            for (let i = 0; i < questions.length; i++) {
+                const dot = document.createElement('div');
+                dot.className = 'dot';
+                dot.id = 'dot-' + i;
+                progressBar.appendChild(dot);
+            }
+            applyLanguage();
+            renderQuestion();
+        }
+
+        function toggleLanguage() {
+            isArabic = !isArabic;
+            applyLanguage();
+            renderQuestion(); 
+        }
+
+        function applyLanguage() {
+            const langData = isArabic ? translations.ar : translations.en;
+            document.documentElement.dir = isArabic ? "rtl" : "ltr";
+
+            document.getElementById('btn-lang').innerText = langData.langBtn;
+            document.getElementById('ui-mock-badge').innerText = langData.mockBadge;
+            document.getElementById('ui-profile').innerText = langData.profile;
+            document.getElementById('ui-breadcrumb').innerText = langData.breadcrumb;
+            document.getElementById('ui-practice-title').innerText = langData.practiceTitle;
+            document.getElementById('ui-practice-desc').innerText = langData.practiceDesc;
+            document.getElementById('ui-question-instruction').innerText = langData.questionInstruction;
+            document.getElementById('ui-trick-title').innerText = langData.trickTitle;
+            document.getElementById('btn-prev').innerText = langData.btnPrev;
+            document.getElementById('btn-next').innerText = langData.btnNext;
+            document.getElementById('btn-finish').innerText = langData.btnFinish;
+            
+            document.getElementById('ui-result-title').innerText = langData.resultTitle;
+            document.getElementById('ui-result-desc').innerText = langData.resultDesc;
+            document.getElementById('ui-btn-retake').innerText = langData.btnRetake;
+        }
+
+        function renderQuestion() {
+            const q = questions[currentIndex];
+            targetOutputEl.innerText = q.output;
+            optionsContainer.innerHTML = '';
+            
+            const answered = userAnswers[currentIndex] !== null;
+            
+            if (answered) {
+                explanationBox.style.display = 'block';
+                trickText.innerText = isArabic ? q.exp_ar : q.exp_en;
+            } else {
+                explanationBox.style.display = 'none';
+            }
+
+            q.options.forEach((optText, index) => {
+                const card = document.createElement('div');
+                card.className = 'option-card';
+                
+                if (answered) {
+                    card.classList.add('disabled');
+                    if (index === q.correct) {
+                        card.classList.add('correct');
+                    } else if (userAnswers[currentIndex] === index) {
+                        card.classList.add('incorrect');
+                    }
+                } else {
+                    card.onclick = () => selectOption(index);
+                }
+
+                const badge = document.createElement('div');
+                badge.className = 'option-badge';
+                badge.innerText = answered ? '' : (index + 1);
+
+                const codeSnippet = document.createElement('div');
+                codeSnippet.className = 'code-snippet';
+                codeSnippet.innerText = optText;
+
+                card.appendChild(badge);
+                card.appendChild(codeSnippet);
+                optionsContainer.appendChild(card);
+            });
+
+            updateControls();
+        }
+
+        function selectOption(index) {
+            if (userAnswers[currentIndex] !== null) return; 
+            userAnswers[currentIndex] = index;
+            renderQuestion();
+        }
+
+        function changeQuestion(dir) {
+            currentIndex += dir;
+            if (currentIndex < 0) currentIndex = 0;
+            if (currentIndex >= questions.length) currentIndex = questions.length - 1;
+            renderQuestion();
+        }
+
+        function updateControls() {
+            btnPrev.style.visibility = currentIndex === 0 ? 'hidden' : 'visible';
+            const answered = userAnswers[currentIndex] !== null;
+
+            if (currentIndex === questions.length - 1) {
+                btnNext.style.display = 'none';
+                btnFinish.style.display = 'block';
+                
+                if(answered) {
+                    btnFinish.style.opacity = '1';
+                    btnFinish.disabled = false;
+                } else {
+                    btnFinish.style.opacity = '0.5';
+                    btnFinish.disabled = true;
+                }
+            } else {
+                btnNext.style.display = 'block';
+                btnFinish.style.display = 'none';
+                
+                if (answered) {
+                    btnNext.classList.add('active');
+                } else {
+                    btnNext.classList.remove('active');
+                }
+            }
+
+            // Update Dots
+            document.querySelectorAll('.dot').forEach((dot, idx) => {
+                dot.className = 'dot'; 
+                if (idx === currentIndex) dot.classList.add('active');
+                
+                if (userAnswers[idx] !== null) {
+                    if (userAnswers[idx] === questions[idx].correct) {
+                        dot.classList.add('answered-correct');
+                    } else {
+                        dot.classList.add('answered-wrong');
+                    }
+                }
+            });
+        }
+
+        function finishExam() {
+            document.getElementById('exam-mode').style.display = 'none';
+            const resScreen = document.getElementById('results-screen');
+            resScreen.style.display = 'flex';
+            
+            let correctCount = 0;
+            for (let i = 0; i < questions.length; i++) {
+                if (userAnswers[i] === questions[i].correct) correctCount++;
+            }
+
+            const percentage = Math.round((correctCount / questions.length) * 100);
+            document.getElementById('final-score').innerText = percentage + '%';
+
+            const langData = isArabic ? translations.ar : translations.en;
+            const msgEl = document.getElementById('motivational-msg');
+            
+            if (percentage >= 80) {
+                msgEl.innerText = langData.msgExcellent;
+                msgEl.style.color = "var(--tof-green)";
+            } else if (percentage >= 50) {
+                msgEl.innerText = langData.msgGood;
+                msgEl.style.color = "#E5C158";
+            } else {
+                msgEl.innerText = langData.msgTryAgain;
+                msgEl.style.color = "var(--tof-red)";
+            }
+            
+            window.scrollTo(0, 0);
+        }
+
+        initExam();
+    </script>
+</body>
+</html>
+
